@@ -6,9 +6,11 @@ import ipaddress
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from ai_soc.policy.assets import OwnedAssets
 from ai_soc.schemas import ActionRequest, AutonomyTier, PolicyDecision, PolicyVerdict
+from ai_soc.schemas.actions import PlaybookRollback
 
 TIER_RANK: dict[AutonomyTier, int] = {
     AutonomyTier.T0: 0,
@@ -45,7 +47,34 @@ _ALLOWED_SCOPES_BY_ACTION: dict[str, frozenset[str]] = {
     "endpoint.isolate_host": frozenset({"owned_endpoint"}),
     "network.segment_subnet": frozenset({"owned_network"}),
     "cloud.terminate_production_instance": frozenset({"owned_cloud"}),
+    "firewall.unblock_ip": frozenset({"local_blocklist"}),
+    "endpoint.unisolate_host": frozenset({"owned_endpoint"}),
+    "identity.notify_user_reauth": frozenset({"owned_identity"}),
+    "identity.enable_account": frozenset({"owned_identity"}),
+    "network.restore_subnet": frozenset({"owned_network"}),
 }
+
+# The only undo action permitted for each action, and the parameter naming its target.
+ROLLBACK_PAIRS: dict[str, tuple[str, str]] = {
+    "firewall.block_ip": ("firewall.unblock_ip", "ip"),
+    "endpoint.isolate_host": ("endpoint.unisolate_host", "hostname"),
+    "identity.revoke_sessions": ("identity.notify_user_reauth", "username"),
+    "identity.disable_privileged_account": ("identity.enable_account", "username"),
+    "network.segment_subnet": ("network.restore_subnet", "subnet"),
+}
+
+
+def rollback_error(
+    action: str, params: dict[str, Any], rollback: PlaybookRollback
+) -> str | None:
+    """Reject any rollback that is not the paired undo of the same target."""
+    pair = ROLLBACK_PAIRS.get(action)
+    if pair is None or rollback.action != pair[0]:
+        return f"'{rollback.action}' is not a permitted rollback for '{action}'"
+    key = pair[1]
+    if rollback.params and rollback.params.get(key) != params.get(key):
+        return f"Rollback target '{key}' must match the original action"
+    return None
 
 
 @dataclass
@@ -93,7 +122,7 @@ class PolicyGate:
 
         # 3. Validate action matches permitted target scope (prevents scope confusion).
         allowed_scopes = _ALLOWED_SCOPES_BY_ACTION.get(request.action)
-        if allowed_scopes is not None and request.target_scope not in allowed_scopes:
+        if allowed_scopes is None or request.target_scope not in allowed_scopes:
             return PolicyDecision(
                 request_id=request.request_id,
                 verdict=PolicyVerdict.DENY,
@@ -116,6 +145,18 @@ class PolicyGate:
                 reasons=[scope_error],
                 decided_at=ts,
             )
+
+        if request.rollback is not None:
+            rb_error = rollback_error(request.action, request.params, request.rollback)
+            if rb_error is not None:
+                return PolicyDecision(
+                    request_id=request.request_id,
+                    verdict=PolicyVerdict.DENY,
+                    effective_tier=effective_tier,
+                    tier_upgraded=tier_upgraded,
+                    reasons=[rb_error],
+                    decided_at=ts,
+                )
 
         # 5. Enforce safety invariants by tier.
         if effective_tier == AutonomyTier.T3 and request.timeout_default == "allow":
@@ -197,6 +238,8 @@ class PolicyGate:
                 ipaddress.ip_address(ip_val)
             except ValueError:
                 return f"Invalid IP address '{ip_val}' for local_blocklist"
+            if request.action == "firewall.block_ip" and self.owned_assets.is_protected_ip(ip_val):
+                return f"IP '{ip_val}' is on the never-block list"
             return None
 
         if scope in {"provider_report_draft", "provider_report_submit"}:

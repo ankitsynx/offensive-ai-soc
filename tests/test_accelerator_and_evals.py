@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from ai_soc.accelerator import DraftStatus
 from ai_soc.api import SOCService, create_app
+from ai_soc.api.auth import Principal
 from ai_soc.evals import run_eval_suite
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -15,8 +16,10 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def test_accelerator_generates_and_reviews_drafts_via_api() -> None:
     svc = SOCService()
-    app = create_app(service=svc, seed_default=True)
-    client = TestClient(app)
+    token = "approver-test-token-000000000000"
+    tokens = {token: Principal("test-approver", "approver")}
+    app = create_app(service=svc, seed_default=True, tokens=tokens)
+    client = TestClient(app, headers={"Authorization": f"Bearer {token}"})
 
     incidents = client.get("/api/incidents").json()
     inc_id = incidents[0]["incident_id"]

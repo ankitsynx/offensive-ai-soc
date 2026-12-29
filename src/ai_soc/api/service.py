@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -32,7 +33,7 @@ from ai_soc.supreme_agent import (
     build_llm_provider,
 )
 
-DEFAULT_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_ROOT = Path(os.getenv("AI_SOC_CONTENT_DIR") or Path(__file__).resolve().parents[3])
 
 
 class AnalystFeedback(BaseModel):
@@ -383,6 +384,12 @@ class SOCService:
                 inc.updated_at = datetime.now(tz=UTC)
                 self.store.save_incident(inc)
         return record.model_dump(mode="json")
+
+    def action_tier(self, record_id: str) -> str:
+        for record in self.executor.list_records():
+            if record.record_id == record_id:
+                return record.decision.effective_tier.value
+        raise KeyError(f"Action '{record_id}' not found")
 
     def rollback_action(self, record_id: str, actor: str) -> dict[str, Any]:
         if not actor.strip():

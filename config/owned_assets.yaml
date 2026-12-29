@@ -25,3 +25,7 @@ owned_cloud_prefixes:
   - "arn:aws:ec2:us-east-1:123456789012:"
 owned_email_domains:
   - example.org
+# Never auto-blocked (owned_subnets are always protected too). Add your
+# gateways, DNS resolvers, VPN egress and management ranges.
+never_block:
+  - 192.0.2.53/32

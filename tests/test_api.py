@@ -5,12 +5,22 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from ai_soc.api import SOCService, create_app
+from ai_soc.api.auth import Principal
+
+TOKENS = {
+    f"{role}-test-token-000000000000": Principal(f"test-{role}", role)
+    for role in ("viewer", "analyst", "approver", "ingest")
+}
 
 
 def _client(seed_default: bool = True) -> TestClient:
     service = SOCService()
-    app = create_app(service=service, seed_default=seed_default)
-    return TestClient(app)
+    app = create_app(service=service, seed_default=seed_default, tokens=TOKENS)
+    return TestClient(app, headers=_auth("approver"))
+
+
+def _auth(role: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {role}-test-token-000000000000"}
 
 
 def test_health_and_seeded_overview() -> None:
@@ -118,3 +128,25 @@ def test_replay_policy_ioc_and_audit_endpoints() -> None:
 
     audit = client.get("/api/audit").json()
     assert len(audit) > 5
+
+
+def test_authentication_and_roles() -> None:
+    client = _client()
+    pending = client.get("/api/actions", params={"status": "pending_approval"}).json()
+    url = f"/api/actions/{pending[0]['record_id']}/decision"
+    body = {"approved": True, "approver": "spoofed-name"}
+
+    anonymous = TestClient(client.app)
+    assert anonymous.get("/api/incidents").status_code == 401
+    assert anonymous.post(url, json=body).status_code == 401
+    assert anonymous.post("/api/ingest", json={"records": [{}]}).status_code == 401
+    for role in ("viewer", "analyst", "ingest"):
+        assert client.post(url, json=body, headers=_auth(role)).status_code == 403
+
+    approved = client.post(url, json=body)
+    assert approved.json()["approval"]["approver"] == "test-approver"
+
+
+def test_no_tokens_configured_fails_closed() -> None:
+    client = TestClient(create_app(service=SOCService(), tokens={}))
+    assert client.get("/api/incidents", headers=_auth("approver")).status_code == 401

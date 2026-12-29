@@ -11,6 +11,7 @@ from uuid import uuid4
 import yaml
 
 from ai_soc.policy import PolicyGate
+from ai_soc.policy.gate import rollback_error
 from ai_soc.responder.sandbox import SandboxAdapters
 from ai_soc.schemas import (
     ActionRecord,
@@ -218,6 +219,9 @@ class ResponseExecutor:
             raise ValueError(f"Action '{record_id}' does not define a rollback path")
 
         rb = record.request.rollback
+        error = rollback_error(record.request.action, record.request.params, rb)
+        if error is not None:
+            raise ValueError(error)
         rb_params = rb.params or record.request.params
         rb_result = self.adapters.execute(rb.action, rb_params, record.request.incident_id)
         record.status = ActionStatus.ROLLED_BACK

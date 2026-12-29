@@ -45,3 +45,10 @@ docker compose up --build
 # Or include local Ollama:
 AI_SOC_LLM_PROVIDER=ollama docker compose --profile ollama up --build
 ```
+
+## API access (required)
+
+Set `POSTGRES_PASSWORD` and `AI_SOC_API_TOKENS` before starting (see `.env.example`).
+Without tokens, every API route except `/api/health` returns 401. The web console
+asks for a token on first load. Ports are bound to 127.0.0.1; put TLS in front
+before exposing any of them.

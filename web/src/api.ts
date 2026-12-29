@@ -8,11 +8,30 @@ import type {
   SandboxStateView,
 } from './types'
 
+const TOKEN_KEY = 'ai-soc-token'
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, {
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-    ...init,
-  })
+  const send = (token: string) =>
+    fetch(path, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init?.headers ?? {}),
+      },
+    })
+
+  const used = sessionStorage.getItem(TOKEN_KEY) ?? ''
+  let res = await send(used)
+  if (res.status === 401) {
+    // Another request may already have asked for the token.
+    let token = sessionStorage.getItem(TOKEN_KEY) ?? ''
+    if (token === used) {
+      token = window.prompt('API access token')?.trim() ?? ''
+      sessionStorage.setItem(TOKEN_KEY, token)
+    }
+    if (token) res = await send(token)
+  }
   if (!res.ok) {
     const text = await res.text()
     throw new Error(text || `HTTP ${res.status}`)

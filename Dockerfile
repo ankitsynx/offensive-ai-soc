@@ -1,6 +1,7 @@
 FROM python:3.12-slim
 
 WORKDIR /app
+ENV AI_SOC_CONTENT_DIR=/app
 
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src

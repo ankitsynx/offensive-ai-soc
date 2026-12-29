@@ -18,6 +18,21 @@ class OwnedAssets(BaseModel):
     owned_identities: set[str] = Field(default_factory=set)
     owned_cloud_prefixes: list[str] = Field(default_factory=list)
     owned_email_domains: set[str] = Field(default_factory=set)
+    never_block: list[str] = Field(default_factory=list)
+
+    def is_protected_ip(self, address: str) -> bool:
+        """True for addresses that must never be auto-blocked. Owned subnets are included."""
+        ip = ipaddress.ip_address(address)
+        ip = getattr(ip, "ipv4_mapped", None) or ip
+        if ip.is_loopback or ip.is_unspecified or ip.is_multicast or ip.is_link_local:
+            return True
+        if str(ip) == "255.255.255.255":
+            return True
+        # A malformed entry raises, so the action is not executed.
+        return any(
+            ip in ipaddress.ip_network(net, strict=False)
+            for net in [*self.never_block, *self.owned_subnets]
+        )
 
     @classmethod
     def from_yaml(cls, path: Path) -> OwnedAssets:
