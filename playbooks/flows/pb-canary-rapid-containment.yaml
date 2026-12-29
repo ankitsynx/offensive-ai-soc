@@ -1,0 +1,42 @@
+id: pb-canary-rapid-containment
+name: Canary / Honeytoken Rapid Containment
+status: experimental
+description: Contains an asset interacting with an internal decoy credential by blocking the source IP locally (T0), isolating the owned endpoint with undo support (T1), and gating subnet segmentation behind approval (T2).
+author: offensive-ai-soc
+detection_ids:
+  - det-canary-honeytoken-hit
+steps:
+  - id: block-source-ip
+    action: firewall.block_ip
+    tier: T0
+    target_scope: local_blocklist
+    params:
+      ip: "{{ incident.src_ip }}"
+      ttl_minutes: 2880
+    rollback:
+      action: firewall.unblock_ip
+      params:
+        ip: "{{ incident.src_ip }}"
+  - id: isolate-endpoint
+    action: endpoint.isolate_host
+    tier: T1
+    target_scope: owned_endpoint
+    auto_rollback_window_minutes: 60
+    params:
+      hostname: "{{ incident.hostname }}"
+    rollback:
+      action: endpoint.unisolate_host
+      params:
+        hostname: "{{ incident.hostname }}"
+  - id: segment-subnet
+    action: network.segment_subnet
+    tier: T2
+    target_scope: owned_network
+    approval_timeout_minutes: 15
+    timeout_default: deny
+    params:
+      subnet: "{{ incident.subnet }}"
+    rollback:
+      action: network.restore_subnet
+      params:
+        subnet: "{{ incident.subnet }}"

@@ -1,0 +1,27 @@
+# Example owned infrastructure inventory used by the deterministic Policy Gate.
+# Response actions targeting hosts, subnets, identities, or cloud resources are
+# denied unless the target matches an entry below.
+# External attacker IPs are permitted ONLY for:
+#   - local_blocklist (e.g., firewall.block_ip on your own perimeter)
+#   - provider_report_draft / provider_report_submit (passive abuse reporting)
+
+organization: example-org
+owned_hosts:
+  - bastion-01
+  - app-node-07
+  - web-edge-01
+owned_subnets:
+  - 10.20.4.0/24
+  - 10.0.0.0/16
+owned_identities:
+  - root
+  - admin
+  - ubuntu
+  - deploy
+  - compromised-dev
+  - dev-alice
+owned_cloud_prefixes:
+  - "arn:aws:iam::123456789012:"
+  - "arn:aws:ec2:us-east-1:123456789012:"
+owned_email_domains:
+  - example.org

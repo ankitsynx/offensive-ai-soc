@@ -1,0 +1,11 @@
+name: ssh_auth
+version: 0.1.0
+description: Normalizes OpenSSH and Linux auth logs into OCSF-aligned authentication events and drops keepalive noise.
+source_type: identity
+event_categories:
+  - authentication
+sample_file: sample.jsonl
+redacted_fields:
+  - password
+  - token
+  - secret

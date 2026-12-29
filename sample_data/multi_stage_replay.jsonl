@@ -1,0 +1,8 @@
+{"connector":"ssh_auth","timestamp":"2026-12-28T10:00:00Z","action":"keepalive","hostname":"bastion-01","message":"keepalive"}
+{"connector":"ssh_auth","timestamp":"2026-12-28T10:00:10Z","action":"failed_password","src_ip":"198.51.100.42","username":"root","hostname":"bastion-01","message":"Failed password for root"}
+{"connector":"ssh_auth","timestamp":"2026-12-28T10:00:20Z","action":"failed_password","src_ip":"198.51.100.42","username":"admin","hostname":"bastion-01","message":"Failed password for admin"}
+{"connector":"ssh_auth","timestamp":"2026-12-28T10:00:35Z","action":"invalid_user","src_ip":"198.51.100.42","username":"ubuntu","hostname":"bastion-01","message":"Invalid user ubuntu"}
+{"connector":"ssh_auth","timestamp":"2026-12-28T10:00:50Z","action":"failed_password","src_ip":"198.51.100.42","username":"root","hostname":"bastion-01","message":"Failed password for root"}
+{"connector":"ssh_auth","timestamp":"2026-12-28T10:01:05Z","action":"failed_password","src_ip":"198.51.100.42","username":"deploy","hostname":"bastion-01","message":"Failed password for deploy"}
+{"connector":"cloud_audit","timestamp":"2026-12-28T10:06:00Z","event_name":"AttachUserPolicy","username":"deploy","resource":"arn:aws:iam::123456789012:user/deploy","policy_arn":"arn:aws:iam::aws:policy/AdministratorAccess","src_ip":"198.51.100.42","message":"Admin policy attached by deploy from 198.51.100.42"}
+{"connector":"canary_honeytoken","timestamp":"2026-12-28T10:08:00Z","canary_id":"canary-aws-prod-readonly","src_ip":"198.51.100.42","hostname":"app-node-07","subnet":"10.20.4.0/24","message":"Canary credential touched by 198.51.100.42"}

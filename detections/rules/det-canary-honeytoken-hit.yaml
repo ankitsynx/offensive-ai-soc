@@ -1,0 +1,27 @@
+id: det-canary-honeytoken-hit
+title: Deception Canary / Honeytoken Access
+status: experimental
+severity: critical
+description: Detects any interaction with a decoy canary credential, honeytoken URL, or honeypot resource deployed inside the organization's own environment.
+author: offensive-ai-soc
+mitre:
+  - tactic: discovery
+    technique_id: T1087
+    technique_name: Account Discovery
+data_sources:
+  - canary_honeytoken
+condition:
+  event_category: deception
+  event_action: canary_triggered
+  group_by:
+    - resource
+    - src_ip
+  threshold: 1
+  window_seconds: 300
+false_positives:
+  - Internal security engineers running periodic canary liveness tests.
+recommended_playbooks:
+  - pb-canary-rapid-containment
+test_evidence:
+  sample_scenario: sample_data/canary_hit_scenario.jsonl
+  expected_alerts: 1

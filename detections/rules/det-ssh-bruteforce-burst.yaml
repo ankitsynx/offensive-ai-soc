@@ -1,0 +1,30 @@
+id: det-ssh-bruteforce-burst
+title: SSH Authentication Brute-Force Burst
+status: experimental
+severity: high
+description: Detects repeated failed SSH authentication attempts from the same source IP within a 5-minute window, indicating password spraying or brute-force activity.
+author: offensive-ai-soc
+mitre:
+  - tactic: credential-access
+    technique_id: T1110.001
+    technique_name: Password Guessing
+data_sources:
+  - ssh_auth
+condition:
+  event_category: authentication
+  event_action: login_failed
+  fields:
+    outcome: failure
+  group_by:
+    - src_ip
+    - hostname
+  threshold: 5
+  window_seconds: 300
+false_positives:
+  - Misconfigured automation scripts or expired SSH keys on jump hosts.
+  - Authorized internal vulnerability scanners (exclude by CIDR or service account).
+recommended_playbooks:
+  - pb-ssh-compromise-containment
+test_evidence:
+  sample_scenario: sample_data/ssh_bruteforce_scenario.jsonl
+  expected_alerts: 1

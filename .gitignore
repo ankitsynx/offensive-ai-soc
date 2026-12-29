@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local data & env
+.env
+.env.local
+*.db
+*.sqlite
+*.sqlite3
+data/
+qdrant_storage/
+
+# Node / Frontend (Phase 4)
+web/node_modules/
+web/dist/
+
+# IDEs / OS
+.vscode/
+.idea/
+.DS_Store

@@ -1,0 +1,10 @@
+name: canary_honeytoken
+version: 0.1.0
+description: Normalizes alerts from internal deception honeytokens, canary credentials, and honeypots into deception events.
+source_type: deception
+event_categories:
+  - deception
+sample_file: sample.jsonl
+redacted_fields:
+  - token
+  - secret

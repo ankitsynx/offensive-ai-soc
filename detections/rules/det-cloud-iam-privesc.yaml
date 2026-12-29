@@ -1,0 +1,32 @@
+id: det-cloud-iam-privesc
+title: Cloud IAM Privileged Policy Attachment
+status: experimental
+severity: critical
+description: Detects cloud IAM policy attachment granting administrative privileges outside of approved CI/CD automation roles.
+author: offensive-ai-soc
+mitre:
+  - tactic: privilege-escalation
+    technique_id: T1098.001
+    technique_name: Additional Cloud Credentials
+data_sources:
+  - cloud_audit
+condition:
+  event_category: iam
+  event_action: attach_admin_policy
+  fields:
+    outcome: success
+  exclude_fields:
+    username: ci-terraform-deployer
+  group_by:
+    - username
+    - resource
+  threshold: 1
+  window_seconds: 600
+false_positives:
+  - Emergency break-glass elevation approved by on-call leadership.
+  - New infrastructure automation service accounts not yet added to exclusions.
+recommended_playbooks:
+  - pb-cloud-iam-escalation
+test_evidence:
+  sample_scenario: sample_data/cloud_iam_privesc_scenario.jsonl
+  expected_alerts: 1

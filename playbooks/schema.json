@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://offensive-ai-soc.dev/schemas/playbook.json",
+  "title": "Response Playbook",
+  "type": "object",
+  "required": ["id", "name", "status", "description", "detection_ids", "steps"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^pb-[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 3 },
+    "status": { "type": "string", "enum": ["experimental", "stable", "deprecated"] },
+    "description": { "type": "string", "minLength": 10 },
+    "author": { "type": "string" },
+    "detection_ids": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^det-[a-z0-9-]+$" }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "action", "tier", "target_scope"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "action": { "type": "string", "pattern": "^[a-z_]+\\.[a-z_]+$" },
+          "tier": { "type": "string", "enum": ["T0", "T1", "T2", "T3"] },
+          "target_scope": {
+            "type": "string",
+            "enum": [
+              "local_blocklist",
+              "owned_endpoint",
+              "owned_identity",
+              "owned_network",
+              "owned_cloud",
+              "owned_email",
+              "provider_report_draft",
+              "provider_report_submit"
+            ]
+          },
+          "params": { "type": "object", "additionalProperties": true },
+          "auto_rollback_window_minutes": { "type": "integer", "minimum": 1 },
+          "approval_timeout_minutes": { "type": "integer", "minimum": 1 },
+          "timeout_default": { "type": "string", "enum": ["deny", "allow"] },
+          "rollback": {
+            "type": "object",
+            "required": ["action"],
+            "additionalProperties": false,
+            "properties": {
+              "action": { "type": "string", "pattern": "^[a-z_]+\\.[a-z_]+$" },
+              "params": { "type": "object", "additionalProperties": true }
+            }
+          }
+        }
+      }
+    }
+  }
+}

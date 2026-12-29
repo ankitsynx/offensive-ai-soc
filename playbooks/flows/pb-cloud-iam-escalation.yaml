@@ -1,0 +1,37 @@
+id: pb-cloud-iam-escalation
+name: Cloud IAM Privilege Escalation Response
+status: experimental
+description: Immediately revokes active sessions for the implicated account (T1), gates privileged account disabling (T2), and requires explicit human sign-off before terminating production instances (T3).
+author: offensive-ai-soc
+detection_ids:
+  - det-cloud-iam-privesc
+steps:
+  - id: revoke-sessions
+    action: identity.revoke_sessions
+    tier: T1
+    target_scope: owned_identity
+    auto_rollback_window_minutes: 30
+    params:
+      username: "{{ incident.username }}"
+    rollback:
+      action: identity.notify_user_reauth
+      params:
+        username: "{{ incident.username }}"
+  - id: disable-privileged-account
+    action: identity.disable_privileged_account
+    tier: T2
+    target_scope: owned_identity
+    approval_timeout_minutes: 15
+    timeout_default: deny
+    params:
+      username: "{{ incident.username }}"
+    rollback:
+      action: identity.enable_account
+      params:
+        username: "{{ incident.username }}"
+  - id: terminate-production-workload
+    action: cloud.terminate_production_instance
+    tier: T3
+    target_scope: owned_cloud
+    params:
+      resource: "{{ incident.resource }}"

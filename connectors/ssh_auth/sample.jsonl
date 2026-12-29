@@ -1,0 +1,2 @@
+{"connector":"ssh_auth","timestamp":"2026-12-28T10:00:00Z","action":"failed_password","src_ip":"198.51.100.42","username":"root","hostname":"bastion-01","message":"Failed password for root from 198.51.100.42"}
+{"connector":"ssh_auth","timestamp":"2026-12-28T10:00:05Z","action":"healthcheck_ok","hostname":"bastion-01","message":"SSH daemon health check passed"}

@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://offensive-ai-soc.dev/schemas/detection.json",
+  "title": "Detection Rule",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "status",
+    "severity",
+    "description",
+    "mitre",
+    "data_sources",
+    "condition",
+    "false_positives",
+    "recommended_playbooks",
+    "test_evidence"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^det-[a-z0-9-]+$"
+    },
+    "title": { "type": "string", "minLength": 3 },
+    "status": { "type": "string", "enum": ["experimental", "stable", "deprecated"] },
+    "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+    "description": { "type": "string", "minLength": 10 },
+    "author": { "type": "string" },
+    "mitre": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["tactic", "technique_id", "technique_name"],
+        "additionalProperties": false,
+        "properties": {
+          "tactic": { "type": "string", "pattern": "^[a-z-]+$" },
+          "technique_id": { "type": "string", "pattern": "^T[0-9]{4}(\\.[0-9]{3})?$" },
+          "technique_name": { "type": "string", "minLength": 2 }
+        }
+      }
+    },
+    "data_sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 2 }
+    },
+    "condition": {
+      "type": "object",
+      "required": ["event_category", "event_action", "threshold", "window_seconds"],
+      "additionalProperties": false,
+      "properties": {
+        "event_category": { "type": "string" },
+        "event_action": { "type": "string" },
+        "fields": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "exclude_fields": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "group_by": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "threshold": { "type": "integer", "minimum": 1 },
+        "window_seconds": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "false_positives": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string" }
+    },
+    "recommended_playbooks": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^pb-[a-z0-9-]+$" }
+    },
+    "test_evidence": {
+      "type": "object",
+      "required": ["sample_scenario", "expected_alerts"],
+      "additionalProperties": false,
+      "properties": {
+        "sample_scenario": { "type": "string" },
+        "expected_alerts": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

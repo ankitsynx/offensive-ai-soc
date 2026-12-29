@@ -1,0 +1,34 @@
+id: pb-ssh-compromise-containment
+name: SSH Brute-Force Containment & Abuse Report Draft
+status: experimental
+description: Blocks the attacking source IP locally (T0), drafts a provider abuse report (T0 draft only), and prepares host isolation if post-compromise behavior follows (T1).
+author: offensive-ai-soc
+detection_ids:
+  - det-ssh-bruteforce-burst
+steps:
+  - id: block-source-ip
+    action: firewall.block_ip
+    tier: T0
+    target_scope: local_blocklist
+    params:
+      ip: "{{ incident.src_ip }}"
+      ttl_minutes: 1440
+    rollback:
+      action: firewall.unblock_ip
+      params:
+        ip: "{{ incident.src_ip }}"
+  - id: draft-abuse-report
+    action: reporter.draft_abuse_report
+    tier: T0
+    target_scope: provider_report_draft
+    params:
+      src_ip: "{{ incident.src_ip }}"
+      evidence_ids: "{{ incident.event_ids }}"
+  - id: submit-abuse-report
+    action: reporter.submit_abuse_report
+    tier: T2
+    target_scope: provider_report_submit
+    approval_timeout_minutes: 60
+    timeout_default: deny
+    params:
+      report_id: "{{ steps.draft-abuse-report.report_id }}"

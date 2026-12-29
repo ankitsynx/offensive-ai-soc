@@ -1,0 +1,11 @@
+name: cloud_audit
+version: 0.1.0
+description: Normalizes cloud IAM and control-plane audit logs (e.g. CloudTrail-style JSON) into OCSF-aligned IAM events.
+source_type: cloud
+event_categories:
+  - iam
+sample_file: sample.jsonl
+redacted_fields:
+  - access_token
+  - secret
+  - api_key

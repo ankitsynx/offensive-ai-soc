@@ -1,0 +1,1 @@
+{"connector":"canary_honeytoken","timestamp":"2026-12-28T10:10:00Z","canary_id":"canary-aws-prod-readonly","src_ip":"198.51.100.42","hostname":"app-node-07","subnet":"10.20.4.0/24","message":"Decoy credential accessed from internal host app-node-07"}
