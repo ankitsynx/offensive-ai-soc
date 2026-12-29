@@ -1,10 +1,13 @@
 # Offensive AI SOC
 
-I am kick starting this initiative as on 21st Dec 2026. As we begin to dive in autonomous AI driven attacks where traditional detection and response methods barely hold a chance against what’s coming next in 2027 with superintelligence very close.
-
+I am kick starting this initiative as on 21st Dec 2026. As we begin to dive in autonomous AI driven attacks where traditional detection and response methods barely hold a chance against what’s coming next in 2027 with super intelligence very close to reality.
 
 Inviting all our security enthusiasts and professionals to contribute collaborate to the community. Knowledge at this point is mostly open and it’s only time we start sharing between us for the bugger picture. 
 This project is far from production and still under development for a MVP.
+
+### Latest preview
+<img width="1312" height="938" alt="image" src="https://github.com/user-attachments/assets/ac5b8059-f29a-4bca-b3a3-f31799fa31a8" />
+
 
 ## Our mission
 An open, community-built AI Security Operations Center — from telemetry collection to autonomous response.
