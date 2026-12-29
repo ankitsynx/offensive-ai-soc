@@ -50,7 +50,7 @@ class SOCService:
     def __init__(
         self,
         root_dir: Path | None = None,
-        db_path: str = ":memory:",
+        db_path: str | None = None,
         llm_provider: str | None = None,
         dry_run: bool = True,
     ) -> None:
@@ -60,7 +60,7 @@ class SOCService:
         self.assets_path = self.root_dir / "config" / "owned_assets.yaml"
         self.sample_dir = self.root_dir / "sample_data"
         self.dry_run = dry_run
-        self.db_path = db_path
+        self.db_path = db_path or os.getenv("AI_SOC_DB_PATH") or ":memory:"
         self.llm_provider = llm_provider
         self._reset_state()
 

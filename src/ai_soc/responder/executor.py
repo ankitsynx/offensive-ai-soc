@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -24,6 +24,8 @@ from ai_soc.schemas import (
     PolicyVerdict,
 )
 from ai_soc.storage.protocols import EventStore
+
+DEFAULT_APPROVAL_TIMEOUT_MINUTES = 60
 
 _PLACEHOLDER_RE = re.compile(r"^\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}$")
 
@@ -96,6 +98,23 @@ class ResponseExecutor:
                 AuditEntry(actor=actor, action=action, target_id=target_id, details=details)
             )
 
+    def expire_pending(self, now: datetime | None = None) -> None:
+        """Deny approvals past their deadline. Silence never counts as approval."""
+        ts = now or datetime.now(tz=UTC)
+        for record in self._records_by_id.values():
+            if record.status != ActionStatus.PENDING_APPROVAL:
+                continue
+            minutes = record.request.approval_timeout_minutes or DEFAULT_APPROVAL_TIMEOUT_MINUTES
+            if ts >= record.request.created_at + timedelta(minutes=minutes):
+                record.status = ActionStatus.DENIED
+                record.updated_at = ts
+                self._audit(
+                    "policy_gate",
+                    "approval_expired",
+                    record.record_id,
+                    {"action": record.request.action, "timeout_minutes": minutes},
+                )
+
     def submit(self, request: ActionRequest) -> ActionRecord:
         """Evaluate an ActionRequest via PolicyGate and execute, queue, or deny it."""
         if request.idempotency_key in self._records_by_idem:
@@ -166,6 +185,7 @@ class ResponseExecutor:
         note: str = "",
     ) -> ActionRecord:
         """Record an explicit human approval/denial for a PENDING_APPROVAL action."""
+        self.expire_pending()
         record = self._records_by_id[record_id]
         if record.status != ActionStatus.PENDING_APPROVAL:
             raise ValueError(
@@ -273,4 +293,5 @@ class ResponseExecutor:
         return records
 
     def list_records(self) -> list[ActionRecord]:
+        self.expire_pending()
         return list(self._records_by_id.values())

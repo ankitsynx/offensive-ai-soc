@@ -2,6 +2,8 @@ FROM python:3.12-slim
 
 WORKDIR /app
 ENV AI_SOC_CONTENT_DIR=/app
+ENV AI_SOC_DB_PATH=/data/soc.db
+RUN mkdir -p /data
 
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
