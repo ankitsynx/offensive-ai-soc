@@ -194,6 +194,11 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--port", type=int, default=8000, help="Bind port")
     serve.add_argument("--no-seed", action="store_true", help="Start without seeding demo scenario")
 
+    eval_cmd = sub.add_parser("eval", help="Run reproducible attack-replay evaluation suite")
+    eval_cmd.add_argument("--root", type=Path, default=Path("."), help="Repository root path")
+    eval_cmd.add_argument("--llm-provider", default="mock", help="LLM provider for eval")
+    eval_cmd.add_argument("--json", action="store_true", help="Print JSON eval report")
+
     args = parser.parse_args(argv)
     if args.command == "replay":
         result = run_replay(
@@ -258,6 +263,29 @@ def main(argv: list[str] | None = None) -> int:
         app = create_app(seed_default=not args.no_seed)
         uvicorn.run(app, host=args.host, port=args.port)
         return 0
+    if args.command == "eval":
+        from ai_soc.evals import run_eval_suite
+
+        report = run_eval_suite(args.root, llm_provider=args.llm_provider)
+        if args.json:
+            print(report.model_dump_json(indent=2))
+        else:
+            print(
+                f"Eval Suite: {report.passed_rules}/{report.total_rules} rules passed "
+                f"(recall={report.recall}) | policy_violations={report.total_policy_violations}"
+            )
+            print(
+                f"Multi-stage: {report.multi_stage_alerts} alerts -> "
+                f"{report.multi_stage_incidents} incident "
+                f"(blast_radius={report.multi_stage_blast_radius})"
+            )
+            for item in report.results:
+                mark = "PASS" if item.passed else "FAIL"
+                print(
+                    f"  - [{mark}] {item.rule_id}: {item.actual_alerts}/{item.expected_alerts} "
+                    f"alerts | simulated={item.simulated_actions} pending={item.pending_approvals}"
+                )
+        return 0 if report.total_policy_violations == 0 and report.recall == 1.0 else 1
     return 1
 
 

@@ -158,4 +158,24 @@ def create_app(
     def get_iocs() -> dict[str, Any]:
         return svc.get_iocs()
 
+    @app.get("/api/accelerator/drafts")
+    def list_accelerator_drafts(status: str | None = Query(default=None)) -> list[dict[str, Any]]:
+        try:
+            return svc.list_accelerator_drafts(status=status)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/accelerator/drafts/{draft_id}/review")
+    def review_accelerator_draft(draft_id: str, body: ActionDecisionRequest) -> dict[str, Any]:
+        try:
+            return svc.review_accelerator_draft(
+                draft_id,
+                reviewer=body.approver,
+                approved=body.approved,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     return app

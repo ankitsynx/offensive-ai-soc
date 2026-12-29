@@ -10,6 +10,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from ai_soc.accelerator import DraftStatus, ResponseAccelerator
 from ai_soc.collector import CollectorPipeline
 from ai_soc.detector import DetectionEngine, load_rules
 from ai_soc.policy import ACTION_TIER_FLOORS, OwnedAssets, PolicyGate
@@ -94,6 +95,7 @@ class SOCService:
         self._incidents: dict[str, Incident] = {}
         self._briefs: dict[str, SupremeAgentBrief] = {}
         self._feedback: dict[str, list[AnalystFeedback]] = {}
+        self.accelerator = ResponseAccelerator()
         self._dropped_noise = 0
         self._raw_records = 0
 
@@ -308,15 +310,52 @@ class SOCService:
             analyst=analyst.strip(),
         )
         self._feedback.setdefault(incident_id, []).append(entry)
+        inc = self._incidents[incident_id]
+        inc_alerts = [self._alerts[aid] for aid in inc.alert_ids if aid in self._alerts]
+        drafts = self.accelerator.propose_from_feedback(
+            incident=inc,
+            alerts=inc_alerts,
+            feedback_label=label,
+            analyst=entry.analyst,
+            note=note,
+        )
         self.store.append_audit(
             AuditEntry(
                 actor=entry.analyst,
                 action="analyst_feedback",
                 target_id=incident_id,
-                details={"label": label, "note": note},
+                details={
+                    "label": label,
+                    "note": note,
+                    "drafts_proposed": [d.draft_id for d in drafts],
+                },
             )
         )
-        return entry.model_dump(mode="json")
+        return {
+            **entry.model_dump(mode="json"),
+            "drafts_proposed": [d.model_dump(mode="json") for d in drafts],
+        }
+
+    def list_accelerator_drafts(self, status: str | None = None) -> list[dict[str, Any]]:
+        parsed_status = DraftStatus(status) if status else None
+        return [d.model_dump(mode="json") for d in self.accelerator.list_drafts(parsed_status)]
+
+    def review_accelerator_draft(
+        self,
+        draft_id: str,
+        reviewer: str,
+        approved: bool,
+    ) -> dict[str, Any]:
+        draft = self.accelerator.review_draft(draft_id, reviewer=reviewer, approved=approved)
+        self.store.append_audit(
+            AuditEntry(
+                actor=reviewer,
+                action=f"accelerator_draft_{draft.status.value}",
+                target_id=draft.draft_id,
+                details={"target_id": draft.target_id, "target_type": draft.target_type},
+            )
+        )
+        return draft.model_dump(mode="json")
 
     def list_actions(self, status: str | None = None) -> list[dict[str, Any]]:
         records = self.executor.list_records()

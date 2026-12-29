@@ -31,6 +31,9 @@ jobs:
       - name: Run unit & replay tests
         run: pytest -v
 
+      - name: Run attack-replay eval suite
+        run: ai-soc eval
+
   build-web:
     runs-on: ubuntu-latest
     defaults:
